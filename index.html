@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>City Cost of Living Calculator</title>
+  <style>
+    :root {
+      --primary:#6366f1; --success:#10b981; --warning:#f59e0b; --danger:#ef4444;
+      --bg:#f1f5f9; --card:#fff; --text:#1e293b; --muted:#64748b;
+      --border:#e2e8f0; --shadow:0 4px 6px -1px rgba(0,0,0,0.07);
+      --shadow-lg:0 10px 25px -5px rgba(0,0,0,0.12);
+    }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; background:var(--bg); color:var(--text); }
+
+    /* ── Hero ── */
+    .hero { background:linear-gradient(135deg,#667eea,#764ba2); color:white; padding:48px 24px 36px; text-align:center; }
+    .hero h1 { font-size:1.9rem; font-weight:700; margin-bottom:8px; }
+    .hero p  { opacity:.85; font-size:.95rem; max-width:580px; margin:0 auto; line-height:1.6; }
+    .pills   { display:flex; gap:8px; justify-content:center; margin-top:16px; flex-wrap:wrap; }
+    .pill    { background:rgba(255,255,255,.18); border:1px solid rgba(255,255,255,.3); color:white; padding:4px 13px; border-radius:20px; font-size:.78rem; }
+
+    /* ── Layout ── */
+    .container { max-width:1440px; margin:0 auto; padding:32px 24px; }
+    .sec-hdr { display:flex; align-items:center; gap:10px; margin-bottom:16px; }
+    .sec-hdr h2 { font-size:1.1rem; font-weight:600; }
+    .tag { background:#ede9fe; color:#6d28d9; padding:2px 10px; border-radius:20px; font-size:.73rem; font-weight:600; }
+
+    /* ── City input cards ── */
+    .cities-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:18px; margin-bottom:32px; }
+    .city-card { background:var(--card); border-radius:16px; box-shadow:var(--shadow); border:2px solid transparent; transition:border-color .2s; overflow:visible; }
+    .city-card:hover { border-color:var(--primary); }
+    .card-hdr { padding:14px 16px; display:flex; justify-content:space-between; align-items:center; border-radius:14px 14px 0 0; }
+    .name-inp { background:rgba(255,255,255,.22); border:1px solid rgba(255,255,255,.35); color:white; font-size:1rem; font-weight:700; width:148px; padding:5px 9px; border-radius:8px; outline:none; }
+    .name-inp::placeholder { color:rgba(255,255,255,.6); }
+    .hdr-actions { display:flex; gap:6px; align-items:center; position:relative; }
+    .pbtn,.rbtn { border:none; border-radius:7px; padding:4px 9px; cursor:pointer; font-size:.78rem; font-weight:500; }
+    .pbtn { background:rgba(255,255,255,.22); color:white; }
+    .pbtn:hover { background:rgba(255,255,255,.38); }
+    .rbtn { background:rgba(239,68,68,.22); color:#fecaca; }
+    .rbtn:hover { background:rgba(239,68,68,.4); }
+    .pmenu { position:absolute; top:calc(100% + 5px); right:0; background:white; border-radius:12px; box-shadow:var(--shadow-lg); border:1px solid var(--border); z-index:200; min-width:215px; display:none; max-height:300px; overflow-y:auto; }
+    .pmenu.open { display:block; }
+    .pitem { padding:8px 14px; cursor:pointer; font-size:.86rem; color:var(--text); display:flex; justify-content:space-between; }
+    .pitem:hover { background:var(--bg); }
+    .pmeta { font-size:.72rem; color:var(--muted); }
+    .card-body { padding:16px; }
+    .fg { margin-bottom:12px; }
+    .fg label { display:block; font-size:.72rem; font-weight:600; color:var(--muted); margin-bottom:4px; text-transform:uppercase; letter-spacing:.4px; }
+    .fg input,.fg select { width:100%; padding:7px 10px; border:1.5px solid var(--border); border-radius:8px; font-size:.9rem; color:var(--text); outline:none; background:white; transition:border-color .2s; }
+    .fg input:focus,.fg select:focus { border-color:var(--primary); }
+    .row2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .divider { height:1px; background:var(--border); margin:12px 0; }
+
+    /* mini result inside card */
+    .mini { background:var(--bg); border-radius:10px; padding:12px; margin-top:12px; }
+    .mrow { display:flex; justify-content:space-between; padding:2px 0; font-size:.83rem; }
+    .mrow .lb { color:var(--muted); }
+    .mrow .vl { font-weight:600; }
+    .pos { color:var(--success); } .neg { color:var(--danger); }
+    .msep { height:1px; background:var(--border); margin:5px 0; }
+    .rbar-hd { display:flex; justify-content:space-between; font-size:.76rem; margin-bottom:4px; margin-top:10px; }
+    .rbar-track { height:6px; background:var(--border); border-radius:4px; overflow:hidden; }
+    .rbar-fill { height:100%; border-radius:4px; transition:width .5s,background .3s; }
+
+    /* ── Add city button ── */
+    .add-card { background:white; border:2px dashed var(--border); border-radius:16px; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:36px 20px; cursor:pointer; color:var(--muted); transition:all .2s; min-height:200px; }
+    .add-card:hover { border-color:var(--primary); color:var(--primary); background:#f5f3ff; }
+    .add-card .plus { font-size:2rem; margin-bottom:6px; }
+
+    /* ── Badges ── */
+    .badge { display:inline-block; padding:2px 8px; border-radius:12px; font-size:.71rem; font-weight:700; }
+    .safe { background:#d1fae5; color:#065f46; }
+    .warn { background:#fef3c7; color:#92400e; }
+    .dngr { background:#fee2e2; color:#991b1b; }
+    .dot  { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:6px; vertical-align:middle; }
+
+    /* ── Winner banner ── */
+    .winner-bar { background:linear-gradient(135deg,#667eea,#764ba2); color:white; border-radius:14px; padding:18px 22px; margin-bottom:16px; display:flex; align-items:center; gap:14px; }
+    .winner-bar .wicon { font-size:1.6rem; flex-shrink:0; }
+    .winner-bar .wtitle { font-size:1.05rem; font-weight:700; margin-bottom:2px; }
+    .winner-bar .wsub { opacity:.85; font-size:.86rem; }
+
+    /* ── Comparison table ── */
+    .compare-wrap { background:white; border-radius:14px; box-shadow:var(--shadow); overflow:hidden; margin-bottom:16px; overflow-x:auto; }
+    table.ctable { width:100%; border-collapse:collapse; font-size:.9rem; min-width:400px; }
+    .ctable th { padding:11px 16px; background:var(--bg); font-size:.74rem; color:var(--muted); text-transform:uppercase; font-weight:600; text-align:right; white-space:nowrap; }
+    .ctable th:first-child { text-align:left; min-width:160px; }
+    .ctable td { padding:12px 16px; border-bottom:1px solid var(--border); text-align:right; vertical-align:middle; }
+    .ctable td:first-child { text-align:left; color:var(--muted); font-size:.83rem; font-weight:500; }
+    .ctable tr:last-child td { border-bottom:none; }
+    .ctable .row-hl td { background:rgba(99,102,241,.04); }
+    .ctable .td-win { color:var(--success); font-weight:700; }
+    .ctable .td-bad { color:var(--danger); }
+
+    /* ── Verdict strip ── */
+    .verdict-strip { background:white; border-radius:12px; padding:16px 20px; border-left:4px solid var(--primary); font-size:.92rem; line-height:1.55; box-shadow:var(--shadow); margin-bottom:8px; }
+    .empty-res { background:white; border-radius:14px; padding:40px; text-align:center; color:var(--muted); font-size:.93rem; box-shadow:var(--shadow); }
+  </style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>🏙️ City Cost of Living Calculator</h1>
+  <p>See exactly how taxes, rent, and career growth stack up — and which city actually wins for you.</p>
+  <div class="pills">
+    <span class="pill">📊 Federal + State Tax</span>
+    <span class="pill">🏠 30% Rent Safety Line</span>
+    <span class="pill">📈 Year 5 Career Upside</span>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- City input cards -->
+  <div class="sec-hdr">
+    <h2>📍 Configure Your Cities</h2>
+    <span class="tag">Up to 4</span>
+  </div>
+  <div class="cities-grid" id="grid">
+    <div class="add-card" id="addBtn" onclick="addCity()">
+      <div class="plus">+</div>
+      <div style="font-weight:600;">Add a City</div>
+      <div style="font-size:.8rem;margin-top:4px;">Click to start</div>
+    </div>
+  </div>
+
+  <!-- Comparison results -->
+  <div class="sec-hdr"><h2>📊 How They Compare</h2></div>
+  <div id="winnerBar" class="winner-bar" style="display:none;"></div>
+  <div id="compareSection"><div class="empty-res">Enter salary data in the city cards above to see your comparison.</div></div>
+
+</div>
+
+<script>
+const PRESETS = {
+  'New York City': { state:'NYC', rent:4200, food:900,  transport:150, util:250, health:450, growth:14 },
+  'San Francisco':  { state:'CA',  rent:3800, food:850,  transport:120, util:200, health:400, growth:15 },
+  'Los Angeles':    { state:'CA',  rent:2900, food:750,  transport:280, util:200, health:380, growth:11 },
+  'Seattle':        { state:'WA',  rent:2700, food:750,  transport:150, util:200, health:380, growth:14 },
+  'Austin':         { state:'TX',  rent:2200, food:680,  transport:280, util:200, health:320, growth:12 },
+  'Chicago':        { state:'IL',  rent:2300, food:680,  transport:120, util:200, health:320, growth:10 },
+  'Miami':          { state:'FL',  rent:2900, food:750,  transport:280, util:230, health:360, growth: 9 },
+  'Boston':         { state:'MA',  rent:3300, food:800,  transport:100, util:210, health:370, growth:11 },
+  'Denver':         { state:'CO',  rent:2100, food:680,  transport:220, util:180, health:310, growth:10 },
+  'Washington D.C.':{ state:'DC',  rent:2900, food:750,  transport:100, util:210, health:360, growth:11 },
+  'Portland':       { state:'OR',  rent:2100, food:680,  transport:120, util:180, health:310, growth: 9 },
+  'Nashville':      { state:'TN',  rent:2000, food:640,  transport:270, util:180, health:290, growth: 8 },
+  'Dallas':         { state:'TX',  rent:2000, food:660,  transport:270, util:230, health:310, growth:10 },
+  'Atlanta':        { state:'GA',  rent:2100, food:660,  transport:270, util:210, health:310, growth:10 },
+  'Phoenix':        { state:'AZ',  rent:1900, food:630,  transport:270, util:210, health:290, growth: 9 },
+  'Minneapolis':    { state:'MN',  rent:1900, food:660,  transport:100, util:210, health:310, growth: 9 },
+  'San Diego':      { state:'CA',  rent:3000, food:750,  transport:250, util:190, health:370, growth:10 },
+  'Raleigh':        { state:'NC',  rent:1900, food:640,  transport:260, util:200, health:300, growth: 9 },
+};
+
+const STATE_OPTS = [
+  ['NYC','New York City (NYC)','~10.3%'],['NY','New York (other)','4–10.9%'],
+  ['CA','California','1–13.3%'],['WA','Washington','0%'],['TX','Texas','0%'],
+  ['FL','Florida','0%'],['TN','Tennessee','0%'],['NV','Nevada','0%'],
+  ['SD','South Dakota','0%'],['AK','Alaska','0%'],['NH','New Hampshire','0%'],
+  ['IL','Illinois','4.95%'],['MA','Massachusetts','5%'],['CO','Colorado','4.4%'],
+  ['DC','Washington D.C.','4–10.75%'],['OR','Oregon','4.75–9.9%'],
+  ['NJ','New Jersey','1.4–10.75%'],['GA','Georgia','5.49%'],['AZ','Arizona','2.5%'],
+  ['NC','North Carolina','4.5%'],['MN','Minnesota','5.35–9.85%'],
+  ['VA','Virginia','2–5.75%'],['MD','Maryland','~7.5%'],['PA','Pennsylvania','3.07%'],
+  ['MI','Michigan','4.25%'],['CT','Connecticut','3–6.99%'],['OH','Ohio','0–3.99%'],
+  ['IN','Indiana','3.05%'],['UT','Utah','4.65%'],['WI','Wisconsin','3.5–7.65%'],
+  ['KY','Kentucky','4%'],['SC','South Carolina','up to 6.5%'],['Other','Other State','0%'],
+];
+
+const COLORS = [
+  { solid:'#6366f1', bar:'rgba(99,102,241,0.82)'  },
+  { solid:'#10b981', bar:'rgba(16,185,129,0.82)'  },
+  { solid:'#f59e0b', bar:'rgba(245,158,11,0.82)'  },
+  { solid:'#ef4444', bar:'rgba(239,68,68,0.82)'   },
+];
+
+let cities = [], nextId = 0, debT;
+
+// ── Tax math ────────────────────────────────────────────────────
+function brk(income, tbl) {
+  let tax = 0;
+  for (const [lo, hi, r] of tbl) { if (income <= lo) break; tax += (Math.min(income, hi) - lo) * r; }
+  return tax;
+}
+function fedTax(ti) {
+  if (ti <= 0) return 0;
+  return brk(ti, [[0,11600,.10],[11600,47150,.12],[47150,100525,.22],[100525,191950,.24],[191950,243725,.32],[243725,609350,.35],[609350,1e9,.37]]);
+}
+function stTax(g, c) {
+  switch(c) {
+    case 'NYC': return brk(g,[[0,17150,.04],[17150,23600,.045],[23600,27900,.0525],[27900,161550,.0585],[161550,323200,.0625],[323200,2155350,.0685],[2155350,1e9,.0965]]) + g*.034;
+    case 'NY':  return brk(g,[[0,17150,.04],[17150,23600,.045],[23600,27900,.0525],[27900,161550,.0585],[161550,323200,.0625],[323200,1e9,.0685]]);
+    case 'CA':  return brk(g,[[0,10099,.01],[10099,23942,.02],[23942,37788,.04],[37788,52455,.06],[52455,66295,.08],[66295,338639,.093],[338639,406364,.103],[406364,677275,.113],[677275,1e6,.123],[1e6,1e9,.133]]);
+    case 'WA': case 'TX': case 'FL': case 'TN': case 'NV': case 'SD': case 'AK': case 'NH': case 'Other': return 0;
+    case 'IL': return g*.0495; case 'MA': return g*.05; case 'CO': return g*.044;
+    case 'GA': return g*.0549; case 'AZ': return g*.025; case 'NC': return g*.045;
+    case 'DC': return brk(g,[[0,10000,.04],[10000,40000,.06],[40000,60000,.065],[60000,250000,.085],[250000,500000,.0925],[500000,1e6,.0975],[1e6,1e9,.1075]]);
+    case 'OR': return brk(g,[[0,17400,.0475],[17400,250000,.0875],[250000,1e9,.099]]);
+    case 'NJ': return brk(g,[[0,20000,.014],[20000,35000,.0175],[35000,40000,.035],[40000,75000,.05525],[75000,500000,.0637],[500000,1e6,.0897],[1e6,1e9,.1075]]);
+    case 'MN': return brk(g,[[0,31110,.0535],[31110,102020,.068],[102020,168600,.0785],[168600,1e9,.0985]]);
+    case 'VA': return brk(g,[[0,3000,.02],[3000,5000,.03],[5000,17000,.05],[17000,1e9,.0575]]);
+    case 'MD': return brk(g,[[0,1000,.02],[1000,2000,.03],[2000,3000,.04],[3000,100000,.0475],[100000,125000,.05],[125000,150000,.0525],[150000,250000,.055],[250000,1e9,.0575]]) + g*.032;
+    case 'PA': return g*.0307; case 'MI': return g*.0425;
+    case 'CT': return brk(g,[[0,10000,.03],[10000,50000,.05],[50000,100000,.055],[100000,200000,.06],[200000,250000,.065],[250000,500000,.069],[500000,1e9,.0699]]);
+    case 'OH': return brk(g,[[0,26050,0],[26050,100000,.02765],[100000,1e9,.0399]]);
+    case 'IN': return g*.0305; case 'UT': return g*.0465;
+    case 'WI': return brk(g,[[0,13810,.0354],[13810,27630,.0465],[27630,304170,.053],[304170,1e9,.0765]]);
+    case 'KY': return g*.04;
+    case 'SC': return brk(g,[[0,3460,0],[3460,16040,.03],[16040,1e9,.065]]);
+    default: return 0;
+  }
+}
+function fica(ann) {
+  return Math.min(ann, 168600)*.062 + ann*.0145 + (ann > 200000 ? (ann-200000)*.009 : 0);
+}
+
+// ── Core calculation ────────────────────────────────────────────
+function calc(city) {
+  const gross = +city.salary || 0, ann = gross * 12;
+  const ficaM   = fica(ann) / 12;
+  const fedM    = fedTax(Math.max(0, ann - 14600)) / 12;
+  const stM     = stTax(ann, city.state) / 12;
+  const taxM    = ficaM + fedM + stM;
+  const net     = gross - taxM;
+  const rent = +city.rent||0, food = +city.food||0, transport = +city.transport||0,
+        util = +city.util||0, health = +city.health||0;
+  const exp     = rent + food + transport + util + health;
+  const save    = net - exp;
+  const rentRat = net > 0 ? rent/net*100 : 0;
+  const taxPct  = gross > 0 ? taxM/gross*100 : 0;
+  return { gross, ficaM, fedM, stM, taxM, net, rent, food, transport, util, health, exp, save, rentRat, taxPct };
+}
+
+function yr5net(city) {
+  const c = calc(city);
+  const s = c.gross * Math.pow(1 + +city.growth/100, 5);
+  const a = s * 12;
+  return Math.round(s - (fica(a) + fedTax(Math.max(0, a-14600)) + stTax(a, city.state)) / 12);
+}
+
+// ── City management ─────────────────────────────────────────────
+function addCity(preset = null) {
+  if (cities.length >= 4) { alert('Maximum 4 cities.'); return; }
+  const id = nextId++;
+  const p  = preset ? PRESETS[preset] : null;
+  cities.push({ id, name: preset || `City ${id+1}`, salary: '',
+    state: p?.state ?? 'TX', rent: p?.rent ?? '', food: p?.food ?? '',
+    transport: p?.transport ?? '', util: p?.util ?? '', health: p?.health ?? '',
+    growth: p?.growth ?? 8 });
+  render(); updateAll();
+}
+
+function removeCity(id) { cities = cities.filter(c => c.id !== id); render(); updateAll(); }
+
+function applyPreset(id, name) {
+  const c = cities.find(c => c.id === id);
+  const p = PRESETS[name];
+  if (!c || !p) return;
+  Object.assign(c, { name, ...p });
+  document.querySelectorAll('.pmenu').forEach(m => m.classList.remove('open'));
+  render(); updateAll();
+}
+
+function set(id, field, val) {
+  const c = cities.find(c => c.id === id);
+  if (c) { c[field] = val; updateAll(); }
+}
+
+function toggleMenu(id, e) {
+  e.stopPropagation();
+  const m = document.getElementById(`pm-${id}`);
+  document.querySelectorAll('.pmenu').forEach(x => { if (x.id !== `pm-${id}`) x.classList.remove('open'); });
+  m.classList.toggle('open');
+}
+document.addEventListener('click', () => document.querySelectorAll('.pmenu').forEach(m => m.classList.remove('open')));
+
+function stateOpts(sel) {
+  return STATE_OPTS.map(([code, label, note]) =>
+    `<option value="${code}" ${code===sel?'selected':''}>${label} — ${note}</option>`).join('');
+}
+
+// ── Render city cards ────────────────────────────────────────────
+function render() {
+  const grid = document.getElementById('grid');
+  grid.querySelectorAll('.city-card').forEach(el => el.remove());
+  const btn = document.getElementById('addBtn');
+
+  cities.forEach((city, idx) => {
+    const col = COLORS[idx];
+    const el = document.createElement('div');
+    el.className = 'city-card'; el.id = `cc-${city.id}`;
+    el.innerHTML = `
+      <div class="card-hdr" style="background:linear-gradient(135deg,${col.solid}d5,${col.solid});">
+        <input class="name-inp" type="text" value="${city.name}" placeholder="City name"
+               oninput="set(${city.id},'name',this.value)">
+        <div class="hdr-actions">
+          <button class="pbtn" onclick="toggleMenu(${city.id},event)">📍 Presets</button>
+          <div class="pmenu" id="pm-${city.id}">
+            ${Object.entries(PRESETS).map(([n,p])=>`
+              <div class="pitem" onclick="applyPreset(${city.id},'${n}')">
+                <span>${n}</span><span class="pmeta">${p.growth}%/yr · $${p.rent.toLocaleString()} rent</span>
+              </div>`).join('')}
+          </div>
+          <button class="rbtn" onclick="removeCity(${city.id})">✕</button>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="fg">
+          <label>Monthly Gross Salary ($)</label>
+          <input type="number" value="${city.salary}" placeholder="e.g. 10000"
+                 oninput="set(${city.id},'salary',this.value)">
+        </div>
+        <div class="fg">
+          <label>State / Tax Jurisdiction</label>
+          <select onchange="set(${city.id},'state',this.value)">${stateOpts(city.state)}</select>
+        </div>
+        <div class="divider"></div>
+        <div class="fg">
+          <label>Monthly Rent ($)</label>
+          <input type="number" value="${city.rent}" placeholder="e.g. 2500"
+                 oninput="set(${city.id},'rent',this.value)">
+        </div>
+        <div class="row2">
+          <div class="fg">
+            <label>Groceries & Dining</label>
+            <input type="number" value="${city.food}" placeholder="700" oninput="set(${city.id},'food',this.value)">
+          </div>
+          <div class="fg">
+            <label>Transportation</label>
+            <input type="number" value="${city.transport}" placeholder="200" oninput="set(${city.id},'transport',this.value)">
+          </div>
+        </div>
+        <div class="row2">
+          <div class="fg">
+            <label>Utilities & Internet</label>
+            <input type="number" value="${city.util}" placeholder="200" oninput="set(${city.id},'util',this.value)">
+          </div>
+          <div class="fg">
+            <label>Health Insurance</label>
+            <input type="number" value="${city.health}" placeholder="350" oninput="set(${city.id},'health',this.value)">
+          </div>
+        </div>
+        <div class="divider"></div>
+        <div class="fg">
+          <label>Annual Salary Growth Rate (% / yr)
+            <span title="How fast does your salary grow in this city? NYC/SF tech: 12–15%. Mid-tier: 8–11%. Smaller cities: &lt;7%." style="cursor:help;opacity:.5;margin-left:3px;">ℹ</span>
+          </label>
+          <input type="number" value="${city.growth}" step="1" max="60"
+                 oninput="set(${city.id},'growth',this.value)">
+        </div>
+        <div class="mini" id="rm-${city.id}">
+          <div style="color:var(--muted);font-size:.82rem;text-align:center;padding:8px;">Enter salary to see breakdown</div>
+        </div>
+      </div>`;
+    grid.insertBefore(el, btn);
+  });
+
+  btn.style.display = cities.length >= 4 ? 'none' : '';
+}
+
+// ── Mini result inside card ──────────────────────────────────────
+function updateMini() {
+  cities.forEach(city => {
+    const el = document.getElementById(`rm-${city.id}`);
+    if (!el) return;
+    if (!city.salary || +city.salary === 0) {
+      el.innerHTML = '<div style="color:var(--muted);font-size:.82rem;text-align:center;padding:8px;">Enter salary to see breakdown</div>';
+      return;
+    }
+    const c = calc(city);
+    const rr = c.rentRat;
+    const rCol = rr < 30 ? '#10b981' : rr < 35 ? '#f59e0b' : '#ef4444';
+    const bCls = rr < 30 ? 'safe' : rr < 35 ? 'warn' : 'dngr';
+    el.innerHTML = `
+      <div class="mrow"><span class="lb">FICA</span><span class="vl" style="color:var(--muted);">−$${Math.round(c.ficaM).toLocaleString()}</span></div>
+      <div class="mrow"><span class="lb">Federal Tax</span><span class="vl" style="color:var(--muted);">−$${Math.round(c.fedM).toLocaleString()}</span></div>
+      <div class="mrow"><span class="lb">State Tax</span><span class="vl" style="color:var(--muted);">−$${Math.round(c.stM).toLocaleString()}</span></div>
+      <div class="msep"></div>
+      <div class="mrow"><span class="lb" style="font-weight:600;">Net Take-Home</span><span class="vl">$${Math.round(c.net).toLocaleString()}/mo</span></div>
+      <div class="mrow"><span class="lb">Expenses</span><span class="vl">$${Math.round(c.exp).toLocaleString()}/mo</span></div>
+      <div class="msep"></div>
+      <div class="mrow"><span class="lb" style="font-weight:600;">Monthly Savings</span><span class="vl ${c.save>=0?'pos':'neg'}" style="font-size:1.05rem;">$${Math.round(c.save).toLocaleString()}</span></div>
+      <div class="rbar-hd"><span style="color:var(--muted);">Rent-to-Income</span><span class="badge ${bCls}">${rr.toFixed(0)}%</span></div>
+      <div class="rbar-track"><div class="rbar-fill" style="width:${Math.min(rr,100)}%;background:${rCol};"></div></div>
+      <div style="display:flex;justify-content:space-between;font-size:.65rem;color:var(--muted);margin-top:3px;"><span>0</span><span style="color:#10b981">▲30% safe</span><span style="color:#ef4444">▲35% danger</span></div>`;
+  });
+}
+
+// ── Comparison table + verdict ───────────────────────────────────
+function updateComparison() {
+  const v = cities.filter(c => c.salary && +c.salary > 0);
+  const wb = document.getElementById('winnerBar');
+  const cs = document.getElementById('compareSection');
+
+  if (!v.length) {
+    wb.style.display = 'none';
+    cs.innerHTML = '<div class="empty-res">Enter salary data in the city cards above to see your comparison.</div>';
+    return;
+  }
+
+  const data = v.map((city, i) => ({
+    city, i, c: calc(city), y5: yr5net(city)
+  }));
+
+  const maxSave = Math.max(...data.map(d => d.c.save));
+  const maxY5   = Math.max(...data.map(d => d.y5));
+  const saveWinner  = data.find(d => d.c.save === maxSave);
+  const careerWinner = data.find(d => d.y5 === maxY5);
+
+  // ── Winner banner ──
+  wb.style.display = '';
+  if (v.length === 1) {
+    wb.innerHTML = `<div class="wicon">🏙️</div><div><div class="wtitle">${v[0].name}</div><div class="wsub">Add another city to compare</div></div>`;
+  } else if (saveWinner === careerWinner) {
+    wb.innerHTML = `<div class="wicon">🏆</div><div><div class="wtitle">${saveWinner.city.name} — Clear Winner</div><div class="wsub">Saves the most <em>right now</em> and has the highest Year 5 salary. No real tradeoff.</div></div>`;
+  } else {
+    const sd = Math.round(saveWinner.c.save - careerWinner.c.save);
+    const cd = careerWinner.y5 - saveWinner.y5;
+    wb.innerHTML = `<div class="wicon">⚡</div><div><div class="wtitle">It depends on your timeline</div><div class="wsub"><strong>${saveWinner.city.name}</strong>: saves $${sd.toLocaleString()} more/month today &nbsp;·&nbsp; <strong>${careerWinner.city.name}</strong>: pays $${cd.toLocaleString()} more/month by Year 5</div></div>`;
+  }
+
+  // ── Table ──
+  const metrics = [
+    { label:'💰 Monthly Savings',   get: d => d.c.save,    better:'max', fmt: v => `${v>=0?'+':''}$${Math.round(v).toLocaleString()}`, hl:true },
+    { label:'Net Take-Home',        get: d => d.c.net,     better:'max', fmt: v => `$${Math.round(v).toLocaleString()}/mo` },
+    { label:'🏠 Rent-to-Income',    get: d => d.c.rentRat, better:'min',
+      fmt: v => `<span class="badge ${v<30?'safe':v<35?'warn':'dngr'}">${v.toFixed(0)}%</span>`, raw:true },
+    { label:'💸 Total Tax Rate',    get: d => d.c.taxPct,  better:'min', fmt: v => `${v.toFixed(0)}% of gross` },
+    { label:'📈 Year 5 Net Pay',    get: d => d.y5,        better:'max', fmt: v => `$${v.toLocaleString()}/mo` },
+  ];
+
+  const hdrCols = data.map(d =>
+    `<th style="color:${COLORS[d.i].solid};"><span class="dot" style="background:${COLORS[d.i].solid};"></span>${d.city.name}</th>`
+  ).join('');
+
+  const rows = metrics.map(m => {
+    const vals  = data.map(m.get);
+    const best  = m.better === 'max' ? Math.max(...vals) : Math.min(...vals);
+    const worst = m.better === 'max' ? Math.min(...vals) : Math.max(...vals);
+    const cells = data.map((d, i) => {
+      const v = vals[i];
+      const isBest  = v === best  && data.length > 1;
+      const isWorst = v === worst && data.length > 1 && worst !== best && m.label.includes('Rent');
+      const cls = isBest ? 'td-win' : isWorst ? 'td-bad' : '';
+      return `<td class="${cls}">${m.fmt(v, d)}${isBest && !m.raw && data.length>1 ? ' ✓' : ''}</td>`;
+    }).join('');
+    return `<tr class="${m.hl?'row-hl':''}"><td>${m.label}</td>${cells}</tr>`;
+  }).join('');
+
+  // ── Verdict ──
+  let verdict = '';
+  if (data.length >= 2) {
+    if (saveWinner === careerWinner) {
+      verdict = `✅ <strong>${saveWinner.city.name}</strong> wins on all fronts. More take-home, more savings, and a higher Year 5 salary.`;
+    } else {
+      const today = Math.round(saveWinner.c.save - careerWinner.c.save);
+      const future = careerWinner.y5 - saveWinner.y5;
+      verdict = `⚡ <strong>${saveWinner.city.name}</strong> puts $${today.toLocaleString()} more in your pocket every month today. <strong>${careerWinner.city.name}</strong>'s faster career growth (${careerWinner.city.growth}%/yr) flips that by Year 5, paying $${future.toLocaleString()} more/month. If you're staying &lt; 3 years, ${saveWinner.city.name}. If you're building a career, ${careerWinner.city.name}.`;
+    }
+    const highRent = data.filter(d => d.c.rentRat > 35);
+    if (highRent.length) {
+      verdict += ` &nbsp;⚠️ <strong>${highRent.map(d=>d.city.name).join(' & ')}</strong>: rent above 35% — financially risky.`;
+    }
+    const negSave = data.filter(d => d.c.save < 0);
+    if (negSave.length) {
+      verdict += ` &nbsp;🔴 <strong>${negSave.map(d=>d.city.name).join(' & ')}</strong>: spending more than you earn.`;
+    }
+  }
+
+  cs.innerHTML = `
+    <div class="compare-wrap">
+      <table class="ctable">
+        <thead><tr><th>Metric</th>${hdrCols}</tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+    ${verdict ? `<div class="verdict-strip">${verdict}</div>` : ''}`;
+}
+
+function updateAll() {
+  updateMini();
+  clearTimeout(debT);
+  debT = setTimeout(updateComparison, 200);
+}
+
+// ── Init ──────────────────────────────────────────────────────────
+addCity('New York City'); cities[0].salary = 12000;
+addCity('Austin');        cities[1].salary = 9000;
+render(); updateAll();
+</script>
+</body>
+</html>
